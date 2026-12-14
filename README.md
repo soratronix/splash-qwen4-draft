@@ -160,3 +160,7 @@ Look at `thermal_state` in `curl -s localhost:8000/status`. `nominal` means the 
 - [Inco's DFlash2 draft](https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2), fine-tuned from [RadixArk's draft](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
 
 This is a personal write-up, not affiliated with Inco AI, Qwen or LM Studio. No model files are stored here.
+
+## License
+
+[MIT](LICENSE) for this guide and `bench.py`. The models and Splash have their own licenses.
