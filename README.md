@@ -137,7 +137,7 @@ LM Studio 77–136 ms for Qwen4 and 183–334 ms for Flash-Next.
 
 **Limits of these numbers**
 
-- One Mac and one short prompt per kind of text. This measures speed, not answer quality.
+- One Mac and one short prompt per kind of text. This measures speed. For answer quality, see "Flash-Next or Qwen4: which answers better?".
 - Comparing Qwen4 with Flash-Next compares two whole setups, including different compression (4-bit against about 2-bit), not just two models.
 - Every run started on a cool Mac. Three of the 20 ended slightly warm: Flash-Next without a draft twice, Qwen4 with its draft once.
 - Each app used its own default sampling settings, so the texts differ. I couldn't confirm that LM Studio applies `low` effort to Flash-Next.
@@ -275,6 +275,63 @@ Limits:
 Repeat it with `python3 quality.py 8000`. It took 43 minutes here and resumes if you stop it. The first run also downloads the questions
 (about 9 MB, a few minutes). Add `--idle-release off` to the server command, and don't use `--reasoning-effort`, which would override the effort being tested.
 Raw results, with question numbers but no question text: [`quality-results-2026-12-14.jsonl`](quality-results-2026-12-14.jsonl).
+
+## Flash-Next or Qwen4: which answers better?
+
+Flash-Next is the bigger model, squeezed to about 2 bits (66 GB on disk). Qwen4 is smaller, at 4 bits (30 GB on disk).
+I gave Flash-Next the same 210 MMLU-Pro questions and compared it with the Qwen4 answers from the section above.
+Both ran at `xhigh`, the highest level they share. Flash-Next has no separate `high`: its chat template turns `high` into `xhigh`.
+
+**Result:** no clear difference. Flash-Next got 4 more questions right out of 210, which can easily be chance.
+So I'd use Qwen4: it's faster and needs less memory.
+
+| Model, `xhigh` effort | Right (%) | 95 % range | No answer (incl. cut off) | Cut off | Thinking tokens median | Thinking tokens average |
+|---|---|---|---|---|---|---|
+| Flash-Next, about 2-bit | 83.8 | 78.2 to 88.2 | 7 of 210 | 7 of 210 | 447 | 3842 |
+| Qwen4, 4-bit | 81.9 | 76.1 to 86.5 | 3 of 210 | 3 of 210 | 234 | 2216 |
+
+| Pair | Only Flash-Next right | Only Qwen4 right | Gap (Qwen4 minus Flash-Next) | p | Result |
+|---|---|---|---|---|---|
+| All questions (main question) | 11 | 7 | -1.9 points (-5.9 to 2.0) | 0.481 | no clear difference |
+| Only the 202 questions both finished | 11 | 5 | -3.0 points (-6.8 to 0.9) | 0.210 | no clear difference |
+
+How to read this:
+
+- **The rule was fixed before the run:** only p < 0.05 on all questions counts as a clear difference, and "no clear difference" means
+  choosing the faster, smaller setup. The second row is extra information and doesn't change that. It leaves out the questions a model
+  failed by running out of tokens, so it favours the model that ran out more often.
+- **They mostly agree:** 165 questions were right for both and 27 wrong for both. Only 18 differ.
+- **Flash-Next thinks longer**, about 1.7 times as many tokens on average, and it's also slower per token. My estimate of the wait
+  before the answer, for a single chat:
+
+  | Model | Typical question (median) | Average | Slowest 10 % |
+  |---|---|---|---|
+  | Flash-Next | 3 s | 23 s | over 87 s |
+  | Qwen4 | 0.8 s | 8 s | over 19 s |
+
+  This uses 290 tok/s for Qwen4, as above, and 166 tok/s for Flash-Next. The second number isn't measured on these questions:
+  it's 290 scaled by the prose speeds in "Speed with and without the draft" (126 against 220 tok/s).
+
+Limits:
+
+- **"No clear difference" does not mean "equal".** Flash-Next could be up to about 6 points better, or Qwen4 about 2 points better.
+  210 questions will usually miss a gap smaller than about 7 points.
+- **It compares two complete setups.** It can't show how much the 2-bit compression costs Flash-Next. That needs a less compressed copy of the same model.
+- Each question was asked once per model, at the default sampling settings. The limits listed in the section above apply here too:
+  a sample, not an official score, and no documents, writing or code.
+- Another Splash server was loaded for at least part of the Flash-Next run. That can affect speed, not which answers are right, so I publish no speed from it.
+
+Repeat it with one file per model, using the same questions and limits (start the server as described in the section above):
+
+```bash
+python3 quality.py 8000 xhigh flash.jsonl      # with Flash-Next running
+python3 quality.py 8000 xhigh qwen4.jsonl      # with Qwen4 running
+python3 quality.py compare xhigh flash.jsonl qwen4.jsonl
+```
+
+The Flash-Next run took 59 minutes. Raw results, without question text:
+[`flash-quality-results-2026-12-14.jsonl`](flash-quality-results-2026-12-14.jsonl) and
+[`quality-results-2026-12-14.jsonl`](quality-results-2026-12-14.jsonl).
 
 ## Findings
 

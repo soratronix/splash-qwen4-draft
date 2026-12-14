@@ -1,6 +1,9 @@
 """Does more thinking give better answers? Asks the same MMLU-Pro questions at low, high and xhigh effort, marks them, compares.
 usage: python3 quality.py PORT        (example: python3 quality.py 8000; about 210 questions x 3 efforts, resumes if stopped)
-Questions come from mmlu-pro.jsonl (downloaded from Hugging Face on first use); answers go to quality-results.jsonl."""
+       python3 quality.py PORT EFFORT OUT_FILE   (one effort: low, medium, high or xhigh; answers go to OUT_FILE)
+       python3 quality.py compare EFFORT FILE_A FILE_B   (the same questions, model A against model B, at one effort)
+Use a separate OUT_FILE per model: rows hold no model name, so a shared file would pass one model's answers off as the other's.
+Questions come from mmlu-pro.jsonl (downloaded from Hugging Face on first use); the first form saves to quality-results.jsonl."""
 import hashlib, http.client, json, os, re, sys, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from math import comb, sqrt
@@ -9,6 +12,7 @@ from statistics import mean, median
 import bench
 
 EFFORTS = ("low", "high", "xhigh")
+LEVELS = ("low", "medium", "high", "xhigh")
 PER_SUBJECT = 15
 LETTERS = "ABCDEFGHIJ"
 KEYS = ("question_id", "question", "options", "answer", "category")
@@ -103,9 +107,9 @@ def saved(out):
     return [json.loads(line) for line in lines]
 
 
-def run(base, questions, out="quality-results.jsonl", workers=4):
+def run(base, questions, out="quality-results.jsonl", workers=4, efforts=EFFORTS):
     have = {(r["question_id"], r["effort"]) for r in saved(out)}
-    todo = [(q, e) for q in questions for e in EFFORTS if (q["question_id"], e) not in have]
+    todo = [(q, e) for q in questions for e in efforts if (q["question_id"], e) not in have]
     if not todo:
         return
     model = bench.get(base, "/v1/models")["data"][0]["id"]
@@ -150,6 +154,34 @@ def pts(x):
     return f"{round(x, 1) + 0.0:+.1f}"
 
 
+PAIR_HEAD = ("| Pair | Only the first right | Only the second right | Gap (second minus first) | p | Result |\n"
+             "|---|---|---|---|---|---|")
+
+
+def score_head(first):
+    return (f"| {first} | Right (%) | 95 % range | No answer (incl. cut off) | Cut off | Thinking tokens median "
+            "| Thinking tokens average |\n|---|---|---|---|---|---|---|")
+
+
+def score_row(name, rs):
+    n, right, think = len(rs), sum(r["right"] for r in rs), [r["thinking"] for r in rs]
+    lo, hi = interval(right, n)
+    return (f"| {name} | {100 * right / n:.1f} | {lo:.1f} to {hi:.1f} | {sum(r['picked'] is None for r in rs)} of {n} "
+            f"| {sum(r['finish'] == 'length' for r in rs)} of {n} | {median(think):.0f} | {mean(think):.0f} |")
+
+
+def pair_row(label, a, b, right_a, right_b):
+    """Row for lists of right/wrong flags of the same questions; `a` and `b` name the first and second."""
+    n = len(right_a)
+    oa = sum(x and not y for x, y in zip(right_a, right_b))
+    ob = sum(y and not x for x, y in zip(right_a, right_b))
+    g, lo, hi = gap(oa, ob, n)
+    p = p_value(oa, ob)
+    result = f"clear difference: {b if ob > oa else a} is better" if p < 0.05 else "no clear difference"
+    return (f"| {label} | {oa} | {ob} | {pts(g)} points ({round(lo, 1) + 0.0:.1f} to {round(hi, 1) + 0.0:.1f}) "
+            f"| {p:.3f} | {result} |")
+
+
 def report(rows):
     by = {}
     for r in rows:
@@ -159,34 +191,60 @@ def report(rows):
     if not n:
         return "No question was answered at all three efforts."
     lines = [f"Incomplete: {n} of {len(by)} questions answered at all three efforts.", ""] if n < len(by) else []
-    lines += ["| Effort | Right (%) | 95 % range | No answer (incl. cut off) | Cut off | Thinking tokens median "
-              "| Thinking tokens average |", "|---|---|---|---|---|---|---|"]
+    lines += [score_head("Effort")]
     for e in EFFORTS:
-        rs = [v[e] for v in full]
-        right = sum(r["right"] for r in rs)
-        lo, hi = interval(right, n)
-        think = [r["thinking"] for r in rs]
-        lines.append(f"| {e} | {100 * right / n:.1f} | {lo:.1f} to {hi:.1f} | {sum(r['picked'] is None for r in rs)} of {n} "
-                     f"| {sum(r['finish'] == 'length' for r in rs)} of {n} | {median(think):.0f} | {mean(think):.0f} |")
-    lines += ["", "| Pair | Only the first right | Only the second right | Gap (second minus first) | p | Result |",
-              "|---|---|---|---|---|---|"]
+        lines.append(score_row(e, [v[e] for v in full]))
+    lines += ["", PAIR_HEAD]
     for a, b in (("low", "high"), ("high", "xhigh"), ("low", "xhigh")):
-        oa = sum(v[a]["right"] and not v[b]["right"] for v in full)
-        ob = sum(v[b]["right"] and not v[a]["right"] for v in full)
-        g, lo, hi = gap(oa, ob, n)
-        p = p_value(oa, ob)
-        result = f"clear difference: {b if ob > oa else a} is better" if p < 0.05 else "no clear difference"
-        name = f"{a}→{b}" + (" (main question)" if (a, b) == ("low", "high") else "")
-        lines.append(f"| {name} | {oa} | {ob} | {pts(g)} points ({round(lo, 1) + 0.0:.1f} to {round(hi, 1) + 0.0:.1f}) "
-                     f"| {p:.3f} | {result} |")
+        lines.append(pair_row(f"{a}→{b}" + (" (main question)" if (a, b) == ("low", "high") else ""), a, b,
+                              [v[a]["right"] for v in full], [v[b]["right"] for v in full]))
     return "\n".join(lines + ["", "The two extra pairs are not corrected for multiple comparisons."])
 
 
+def compare(rows_a, rows_b, effort, name_a, name_b):
+    by = lambda rows: {r["question_id"]: r for r in rows if r["effort"] == effort}  # the last row of a question counts
+    a, b = by(rows_a), by(rows_b)
+    ids = sorted(a.keys() & b.keys())
+    if not ids:
+        return f"No question was answered by both at {effort} effort."
+    for i in ids:
+        if a[i]["answer"] != b[i]["answer"]:
+            raise ValueError(f"the files disagree on the right answer to question {i}")
+    ra, rb = [a[i] for i in ids], [b[i] for i in ids]
+    lines = [f"Incomplete: {len(ids)} questions compared, {len(a)} in {name_a} and {len(b)} in {name_b}.", ""] \
+        if len(a) != len(ids) or len(b) != len(ids) else []
+    lines += [score_head(f"Model, {effort} effort"), score_row(name_a, ra), score_row(name_b, rb), "", PAIR_HEAD]
+    lines.append(pair_row(f"{name_a}→{name_b} (main question)", name_a, name_b, [r["right"] for r in ra],
+                          [r["right"] for r in rb]))
+    done = [(x, y) for x, y in zip(ra, rb) if "length" not in (x["finish"], y["finish"])]
+    if done:
+        lines.append(pair_row(f"both finished, {len(done)} of {len(ids)} questions", name_a, name_b,
+                              [x["right"] for x, _ in done], [y["right"] for _, y in done]))
+    return "\n".join(lines)
+
+
 def main(argv):
-    if not argv:
+    if argv[:1] == ["compare"]:
+        if len(argv) != 4 or argv[1] not in LEVELS:
+            sys.exit(__doc__)
+        for path in argv[2:]:
+            if not os.path.exists(path):
+                sys.exit(f"{path} not found")
+        rows = [[json.loads(line) for line in open(path)] for path in argv[2:]]
+        return print(compare(rows[0], rows[1], argv[1], argv[2], argv[3]))
+    if len(argv) not in (1, 3) or not argv[0].isdigit():
         sys.exit(__doc__)
+    if len(argv) == 3:
+        effort, out = argv[1:]
+        if (effort not in LEVELS or not out.endswith(".jsonl") or os.path.basename(out) == "quality-results.jsonl"
+                or any(r["effort"] != effort for r in saved(out))):
+            sys.exit(__doc__)
     questions = pick(load())
-    run(f"http://127.0.0.1:{argv[0]}", questions)
+    base = f"http://127.0.0.1:{argv[0]}"
+    if len(argv) == 3:
+        run(base, questions, out, efforts=(effort,))
+        return print(f"Saved {sum(r['effort'] == effort for r in saved(out))} answers in {out}.")
+    run(base, questions)
     ids = {q["question_id"] for q in questions}
     print(report([r for r in saved("quality-results.jsonl") if r["question_id"] in ids]))
 

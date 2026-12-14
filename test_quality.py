@@ -325,3 +325,90 @@ def test_load_failure_leaves_no_file(tmp_path, monkeypatch):
     with pytest.raises(urllib.error.HTTPError):
         quality.load(path)
     assert not os.path.exists(path) and not os.path.exists(path + ".part")
+
+
+def test_run_one_effort(fake, tmp_path):
+    qs = [q(1), q(2)]
+    out = tmp_path / "r.jsonl"
+    quality.run(fake.base, qs, out=str(out), efforts=("xhigh",))
+    assert [b["reasoning_effort"] for b in chats(fake)] == ["xhigh"] * 2
+    assert len(read_rows(out)) == 2
+    before = len(fake.requests)
+    quality.run(fake.base, qs, out=str(out), efforts=("xhigh",))
+    assert len(fake.requests) == before
+
+
+def side(right, total=210, effort="xhigh"):
+    """Rows at one effort for `total` questions; the question numbers in `right` are right."""
+    return [{"question_id": i, "category": "c", "effort": effort, "answer": "A", "picked": "A" if i in right else "B",
+             "right": i in right, "finish": "stop", "out": 20, "thinking": 10} for i in range(total)]
+
+
+def a_and_b():
+    """A: right on question 0 only (B wrong there); B: right on questions 1-9 only; both right on 20 up, both wrong on 10-19."""
+    a = side({0} | set(range(20, 210))) + side(set(), effort="low") + side(set(range(210)), effort="high")
+    return a, side(set(range(1, 10)) | set(range(20, 210)))
+
+
+def test_compare_paired():
+    a, b = a_and_b()
+    text = quality.compare(a, b, "xhigh", "a", "b")
+    assert not text.startswith("Incomplete")
+    c = cells(text, "| a→b")
+    assert "main question" in c[0] and c[1:3] == ["1", "9"]
+    assert "+3.8 points (0.9 to 6.7)" in c[3] and c[4] == "0.021" and c[5] == "clear difference: b is better"
+    assert cells(text, "| a |")[1] == "91.0" and cells(text, "| b |")[1] == "94.8"
+    assert "xhigh effort" in text.splitlines()[0]
+
+
+def test_compare_both_finished():
+    a, b = a_and_b()
+    for r in a:
+        if r["effort"] == "xhigh" and 1 <= r["question_id"] <= 9:
+            r.update(finish="length", picked=None)
+        if r["effort"] == "xhigh" and r["question_id"] == 10:
+            r.update(picked=None)  # no readable letter, but it finished
+    text = quality.compare(a, b, "xhigh", "a", "b")
+    assert cells(text, "| a |")[4] == "9 of 210"
+    last = text.splitlines()[-1]
+    assert last.startswith("| both finished, 201 of 210 questions")
+    c = cells(text, "| both finished")
+    assert c[1:3] == ["1", "0"] and c[5] == "no clear difference"
+
+
+def test_compare_different_questions():
+    a, b = a_and_b()
+    a20, b19 = side(set(), total=20), [r for r in side(set(), total=20) if r["question_id"] != 5]
+    assert quality.compare(a20, b19, "xhigh", "a", "b").startswith(
+        "Incomplete: 19 questions compared, 20 in a and 19 in b.\n\n| Model")
+    assert quality.compare(a, b, "medium", "a", "b") == "No question was answered by both at medium effort."
+    b[3]["answer"] = "B"
+    with pytest.raises(ValueError, match="question 3"):
+        quality.compare(a, b, "xhigh", "a", "b")
+
+
+def test_main_one_effort_and_compare(fake, tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    port = fake.base.rsplit(":", 1)[1]
+    monkeypatch.setattr(quality, "load", lambda: [q(i, category=f"cat{i % 2}") for i in range(4)])
+    monkeypatch.setattr(quality, "pick", lambda rows: rows)
+    quality.main([port, "xhigh", "a.jsonl"])
+    assert capsys.readouterr().out.strip() == "Saved 4 answers in a.jsonl."
+    assert len(read_rows(tmp_path / "a.jsonl")) == 4 and not os.path.exists("quality-results.jsonl")
+    quality.main(["compare", "xhigh", "a.jsonl", "a.jsonl"])
+    assert cells(capsys.readouterr().out, "| a.jsonl |")[1] == "100.0"
+
+    def no_load():
+        raise AssertionError("load called")
+
+    monkeypatch.setattr(quality, "load", no_load)
+    before = len(fake.requests)
+    (tmp_path / "notes.md").write_text("# my notes")  # a last line without a newline: saved() would cut it off
+    for argv in ([port, "xhigh", "notes.md"], ["compare", "xhigh", "a.jsonl", "nope.jsonl"], ["compare", "xhigh", "a.jsonl"], ["compare"],
+                 [port, "hihg", "a.jsonl"], [port, "xhigh"], [port, "xhigh", "./quality-results.jsonl"],
+                 [port, "low", "a.jsonl"]):
+        with pytest.raises(SystemExit) as e:
+            quality.main(argv)
+        assert e.value.code not in (0, None), argv
+    assert len(fake.requests) == before
+    assert (tmp_path / "notes.md").read_text() == "# my notes"
