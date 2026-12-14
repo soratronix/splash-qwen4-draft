@@ -88,11 +88,17 @@ Any OpenAI-compatible client works with base URL `http://localhost:8000/v1`.
 ### 6. Measure it
 
 ```bash
-python3 bench.py 8000          # low effort
-python3 bench.py 8000 high
+python3 bench.py 8000                      # quick check: 3 short prompts, low effort
+python3 bench.py 8000 high                 # same, high effort
+python3 bench.py 8000 suite                # all five tests below, about 12 minutes on an M5 Max
+python3 bench.py 8000 suite length start   # only the tests you name
 ```
 
-## Speed
+Before running `suite`, start the server with `--idle-release off` added, so the model isn't unloaded while the
+script waits for the Mac to cool down. Close other apps, and don't use the server for anything else meanwhile.
+The `start` test unloads the model on purpose.
+
+## Speed compared with Qwen3.8-Flash-Next
 
 Generation speed in tok/s as reported by the server. Low effort, median of 3 runs, range in brackets.
 Both models ran on Splash 1.8.1 on the same day, each with its own DFlash2 draft.
@@ -119,6 +125,87 @@ Time to first token was 12–67 ms on these short prompts.
 - I did not measure Qwen4 *without* a draft, so I can't say how much of the speed comes from the draft alone.
 - Three short prompts, one machine. This measures speed, not answer quality.
 
+## Qwen4 in depth
+
+Five tests of Qwen4 only, 3 runs each, on a freshly started server. Values are the median, with the range in brackets.
+Raw numbers: [`results-2026-12-14.jsonl`](results-2026-12-14.jsonl). `tok/s` is generation speed, thinking included.
+"First token" is the first thing the model writes, which is usually the start of its thinking, not of the answer.
+
+### 1. Type of task (low effort)
+
+| Task | tok/s | Tokens per cycle | Draft accepted (%) | Output tokens | Thinking tokens |
+|---|---|---|---|---|---|
+| code | 334 (268–378) | 4.5 (3.5–5.0) | 43 (41–47) | 1230 (830–1252) | 571 (117–644) |
+| prose | 194 (188–198) | 2.3 (2.2–2.4) | 25 (17–26) | 494 (480–496) | 101 (95–102) |
+| summary | 253 (224–317) | 3.4 (3.0–4.0) | 35 (31–36) | 161 (149–166) | 9 (9–23) |
+| JSON | 370 (286–372) | 5.0 (4.0–5.2) | 47 (41–53) | 700 (301–767) | 158 (103–204) |
+| translation | 241 (232–258) | 3.1 (3.1–3.4) | 35 (33–37) | 1059 (785–1987) | 802 (528–1735) |
+
+The more predictable the text, the more the draft helps. JSON and code ran 1.7 to 1.9 times as fast as a story.
+Even at low effort, translation made the model think the most before answering.
+
+### 2. Prompt length (low effort)
+
+| Prompt | Prompt tokens | Time to first token (s) | Prompt read tok/s | tok/s |
+|---|---|---|---|---|
+| 1K | 1030 (1030–1032) | 0.2 | 4862 (4519–5026) | 274 (250–284) |
+| 8K | 8207 (8207–8209) | 2.2 (1.5–2.3) | 3755 (3570–5451) | 249 (240–262) |
+| 32K | 33949 (33948–33950) | 8.6 (7.4–8.8) | 3950 (3878–4564) | 268 (265–305) |
+| 128K | 138922 (138919–138924) | 38.3 (37.7–38.4) | 3630 (3615–3689) | 226 (208–249) |
+
+Long prompts cost waiting time, not writing speed. Reading is the slow part: about 2 s at 8K tokens, 9 s at 32K and
+38 s at 139K. Once the model starts writing, it still runs at over 200 tok/s.
+
+### 3. Thinking effort
+
+| Prompt, effort | Thinking tokens | Wait for answer (s) | Total time (s) | tok/s |
+|---|---|---|---|---|
+| puzzle, low | 1891 (882–2229) | 7.6 (2.9–8.6) | 10.3 (5.0–11.2) | 262 (252–311) |
+| puzzle, high | 2736 (1831–3778) | 8.8 (6.9–13.9) | 11.6 (9.6–16.5) | 274 (270–312) |
+| puzzle, xhigh | 1979 (1079–4086) | 6.7 (3.8–15.8) | 9.2 (6.3–19.8) | 288 (260–298) |
+| compare, low | 417 (386–441) | 1.5 (1.3–1.5) | 4.4 (3.5–5.0) | 303 (292–317) |
+| compare, high | 719 (664–979) | 2.7 (2.4–3.4) | 7.5 (5.4–7.7) | 290 (270–296) |
+| compare, xhigh | 973 (942–989) | 3.4 (3.0–3.6) | 6.9 (5.7–9.0) | 293 (265–335) |
+
+On the comparison question, `high` took about 1 s longer than `low` to start the visible answer, and `xhigh` about 2 s longer
+(estimated from the thinking tokens and the speed).
+On the logic puzzle the runs varied so much that three runs can't rank the effort levels.
+
+### 4. Several requests at once (low effort)
+
+| Chats at once | tok/s per chat | Total tok/s |
+|---|---|---|
+| 1 | 205 (192–216) | 201 (188–212) |
+| 2 | 146 (140–153) | 281 (277–285) |
+| 4 | 113 (105–139) | 412 (405–416) |
+
+With 4 chats at once, each one runs at a bit more than half speed, but the Mac produces twice as much text in total.
+
+### 5. Start-up and follow-up questions (low effort)
+
+| Step | Time to first token (ms) | Prompt tokens | From cache |
+|---|---|---|---|
+| ready | 37 (33–37) | 60 (56–62) | 0 |
+| after unload | 1864 (1861–1894) | 59 (57–61) | 0 |
+| new 8K text | 1671 (1502–1783) | 8200 (8196–8200) | 0 |
+| same chat, next question | 42 (36–44) | 8249 (8235–8250) | 8192 |
+| new chat, same text | 789 (787–946) | 8202 (8198–8202) | 4096 |
+
+- **After unload:** Splash unloads the model after 10 idle minutes by default. The next reply starts about 1.8 s later.
+  `--idle-release off` avoids that, but keeps the memory in use.
+- **Same chat:** the next question reuses nearly all of the text, so the reply starts almost at once.
+- **New chat with the same text:** only half was reused here. In a separate try with a 33K-token text, nearly all of it was.
+  For questions about one long document, staying in the same chat is the safe choice.
+
+### Limits of these tests
+
+- One Mac, 3 runs, made-up prompts. The long prompts are repetitive lists, which may be easier than real documents.
+- The model ran at its default temperature (1.0), so answers differ from run to run and so do the numbers.
+- 77 of the 81 requests ran while the Mac was cool. The 4 on a slightly warm Mac: two at 128K, one `puzzle, low`, one `new 8K text`.
+- "After unload" is not a cold boot. macOS may still have had the model files in its cache.
+- The task test was run again separately with a higher length limit, because some translations were first cut off while still thinking.
+- Splash has no option to turn the draft off, so there is no "without draft" comparison.
+
 ## Findings
 
 1. **The Splash version matters most.** 1.7.3 refuses Qwen4. Support arrived in 1.7.6, and Inco's own draft came with 1.8.0.
@@ -127,6 +214,7 @@ Time to first token was 12–67 ms on these short prompts.
 4. **There is no GGUF draft, and you don't need one.** The draft is `config.json` plus `model.safetensors`. Splash reads that as it is.
 5. **This MLX copy has no built-in MTP head.** The config mentions one, but the file has no `mtp` weights, so the separate DFlash2 draft is the way to get speculative decoding here.
 6. **It needs less memory than its file size.** The folder is ~30 GB but the server uses about 22–24 GB. An 11.5 GB lookup table (PLE n-gram) stays on the SSD, with a 0.2 GB cache in memory. The draft adds only about 0.4 GB.
+   Long prompts need more: the peak was 32.5 GB during the tests above, which include a 139K-token prompt.
 7. **Context is 1M tokens by default** on this 128 GB machine.
 8. **Reasoning effort:** the server lists `low`, `high` and `xhigh`. It also accepts `medium` without an error, but doesn't list it.
 
@@ -149,6 +237,7 @@ If the app lists the same model from two servers, check which one you picked. In
 
 **Replies are slow to start**
 Check the reasoning effort. Use `low` for everyday chat and `high` for harder questions.
+If only the first reply after a break is slow, Splash had unloaded the model (see test 5). If the prompt is long, reading it takes time (see test 2).
 
 **Speed drops after a while**
 Look at `thermal_state` in `curl -s localhost:8000/status`. `nominal` means the Mac is cool.
