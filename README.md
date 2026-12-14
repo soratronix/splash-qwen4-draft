@@ -4,10 +4,10 @@ How to run Qwen4-35B-A3B locally on an Apple silicon Mac with
 [Splash](https://github.com/incoai/splash) and a DFlash2 draft model (speculative decoding),
 plus what I measured and what went wrong on the way.
 
-**Result:** 206–366 tok/s on an M5 Max, 54–90% faster than Qwen3.8-Flash-Next on the same Mac,
-using about 22–24 GB of memory.
+**Result:** 220–363 tok/s on an M5 Max with the draft, against about 75 tok/s without one in LM Studio.
+That is 1.5 to 1.7 times as fast as Qwen3.8-Flash-Next with its own draft. It uses about 22–24 GB of memory.
 
-Tested December 2026: Splash 1.8.1, macOS 26, Apple M5 Max (40-core GPU, 128 GB).
+Tested December 2026: Splash 1.8.1, LM Studio 0.4.26 (only for the runs without a draft), macOS 26, Apple M5 Max (40-core GPU, 128 GB).
 
 ## What you need
 
@@ -92,38 +92,58 @@ python3 bench.py 8000                      # quick check: 3 short prompts, low e
 python3 bench.py 8000 high                 # same, high effort
 python3 bench.py 8000 suite                # all five tests below, about 12 minutes on an M5 Max
 python3 bench.py 8000 suite length start   # only the tests you name
+python3 bench.py 1234 lmstudio MODEL       # the quick check in LM Studio, to compare without a draft
 ```
 
 Before running `suite`, start the server with `--idle-release off` added, so the model isn't unloaded while the
 script waits for the Mac to cool down. Close other apps, and don't use the server for anything else meanwhile.
 The `start` test unloads the model on purpose.
 
-## Speed compared with Qwen3.8-Flash-Next
+## Speed with and without the draft
 
-Generation speed in tok/s as reported by the server. Low effort, median of 3 runs, range in brackets.
-Both models ran on Splash 1.8.1 on the same day, each with its own DFlash2 draft.
+Generation speed in tok/s as reported by each app. Low effort, median of 5 runs, range in brackets.
 
-| Prompt | Qwen4-35B-A3B (MLX 4-bit) | Qwen3.8-Flash-Next (GGUF Q2_0) | Difference |
-|---|---|---|---|
-| Write code | **366** (362–383) | 193 (166–204) | +90% |
-| Explain in prose | **206** (196–215) | 118 (96–131) | +75% |
-| Refactor code | **232** (226–265) | 151 (151–161) | +54% |
+| Prompt | Qwen4, with draft (Splash) | Qwen4, no draft (LM Studio) | Flash-Next, with draft (Splash) | Flash-Next, no draft (LM Studio) |
+|---|---|---|---|---|
+| Write code | **363** (335–414) | 76 (74–76) | 216 (203–237) | 58 (56–59) |
+| Explain in prose | **220** (207–232) | 75 (74–76) | 126 (119–129) | 54 (53–56) |
+| Refactor code | **243** (225–255) | 74 (72–75) | 158 (156–166) | 53 (53–53) |
 
-How often the draft guesses right explains most of the spread between prompts:
+How many times as fast, from the medians:
 
-| Prompt | Qwen4: tokens per decode cycle |
-|---|---|
-| Write code | 4.6–5.1 |
-| Refactor code | 2.8–3.1 |
-| Explain in prose | 2.4–2.6 |
+| Prompt | Qwen4: draft vs no draft | Flash-Next: draft vs no draft | Qwen4 vs Flash-Next, both with draft | Qwen4 vs Flash-Next, both without |
+|---|---|---|---|---|
+| Write code | 4.8× | 3.7× | 1.7× | 1.3× |
+| Explain in prose | 2.9× | 2.3× | 1.7× | 1.4× |
+| Refactor code | 3.3× | 3.0× | 1.5× | 1.4× |
 
-Time to first token was 12–67 ms on these short prompts.
+- **Without a draft, the kind of text hardly matters.** With one, it matters a lot, because predictable text is easier to guess.
+- **How it was run:** each model used the same files in both apps: Qwen4 as MLX 4-bit, Flash-Next as the GGUF build `GSQ-RCO-Q2_0`.
+  The four setups ran in a rotating order, with one chat model in memory at a time. In every comparison above, the slowest run of the faster setup beat the fastest run of the slower one.
+- **Part of the gap comes from the app, not the draft.** Splash can't run without a draft, so the runs without one used LM Studio
+  (MLX engine 1.16.0 for Qwen4, llama.cpp 2.86.0 for Flash-Next). A draft alone can't give more than the tokens per cycle below.
+  For Qwen4 the gap is slightly larger than that, so at least a small part of it comes from Splash itself.
+- **Why there is no "LM Studio with the draft" for Qwen4:** its MLX engine 1.16.0 rejects this draft
+  ("DFlash2 causal draft blocks are not currently supported"). LM Studio also ships a copy of Splash that should support it, but I couldn't select it with `lms`. I didn't try a draft for Flash-Next there.
+
+| Prompt | Qwen4: tokens per decode cycle | Flash-Next: tokens per decode cycle |
+|---|---|---|
+| Write code | 4.7 (4.1–5.4) | 4.7 (4.3–5.1) |
+| Refactor code | 3.0 (2.9–3.2) | 3.9 (3.7–4.1) |
+| Explain in prose | 2.6 (2.5–2.8) | 2.8 (2.7–2.9) |
+
+Time to first token on these short prompts, as reported by each app: Splash 27–73 ms for Qwen4 and 34–145 ms for Flash-Next,
+LM Studio 77–136 ms for Qwen4 and 183–334 ms for Flash-Next.
 
 **Limits of these numbers**
 
-- The Mac was cool during the Qwen4 runs and warm during the Flash-Next runs, so the real gap may be a little smaller.
-- I did not measure Qwen4 *without* a draft, so I can't say how much of the speed comes from the draft alone.
-- Three short prompts, one machine. This measures speed, not answer quality.
+- One Mac and one short prompt per kind of text. This measures speed, not answer quality.
+- Comparing Qwen4 with Flash-Next compares two whole setups, including different compression (4-bit against about 2-bit), not just two models.
+- Every run started on a cool Mac. Three of the 20 ended slightly warm: Flash-Next without a draft twice, Qwen4 with its draft once.
+- Each app used its own default sampling settings, so the texts differ. I couldn't confirm that LM Studio applies `low` effort to Flash-Next.
+- These numbers replace an earlier table with 3 runs, where one model ran on a cool Mac and the other on a warm one.
+
+Raw output: [`speed-results-2026-12-14.txt`](speed-results-2026-12-14.txt).
 
 ## Qwen4 in depth
 
@@ -204,7 +224,7 @@ With 4 chats at once, each one runs at a bit more than half speed, but the Mac p
 - 77 of the 81 requests ran while the Mac was cool. The 4 on a slightly warm Mac: two at 128K, one `puzzle, low`, one `new 8K text`.
 - "After unload" is not a cold boot. macOS may still have had the model files in its cache.
 - The task test was run again separately with a higher length limit, because some translations were first cut off while still thinking.
-- Splash has no option to turn the draft off, so there is no "without draft" comparison.
+- Splash has no option to turn the draft off, so these five tests have no "without draft" column. See "Speed with and without the draft" for that.
 
 ## Is more thinking worth it?
 
@@ -259,7 +279,7 @@ Raw results, with question numbers but no question text: [`quality-results-2026-
 ## Findings
 
 1. **The Splash version matters most.** 1.7.3 refuses Qwen4. Support arrived in 1.7.6, and Inco's own draft came with 1.8.0.
-2. **Upgrading Splash did not speed up the older model.** Flash-Next ran at about the same speed on 1.7.3 and 1.8.1, so the gain comes from the model and its draft.
+2. **Upgrading Splash did not speed up the older model.** In an earlier test, Flash-Next ran at about the same speed on 1.7.3 and 1.8.1.
 3. **A draft belongs to one model family.** You can't reuse the Qwen3.8 drafts for Qwen4.
 4. **There is no GGUF draft, and you don't need one.** The draft is `config.json` plus `model.safetensors`. Splash reads that as it is.
 5. **This MLX copy has no built-in MTP head.** The config mentions one, but the file has no `mtp` weights, so the separate DFlash2 draft is the way to get speculative decoding here.
@@ -279,7 +299,7 @@ Splash is too old. Upgrade to 1.7.6 or later.
 **LM Studio: `Failed to load model` / `Model type qwen4_moe not supported`**
 This is LM Studio, not Splash. Its selected MLX engine was 1.14.0, which has no Qwen4 code. Engine 1.16.0 includes it.
 List engines with `lms runtime ls`, then pick the newer one with `lms runtime select <name>@1.16.0`.
-I found the Qwen4 code in 1.16.0 but did not test loading the model with it.
+With 1.16.0 selected, the model loaded and answered normally, without a draft.
 
 **A chat app shows an HTML page saying `Internal Server Error`**
 If the app lists the same model from two servers, check which one you picked. In my case the LM Studio entry

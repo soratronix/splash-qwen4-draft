@@ -41,7 +41,8 @@ def fake():
     """Fake server on port 0. Records (method, path, body) for every request."""
     requests = []
     # thermal: what /status says; heat: state set by each chat request; fail_if: body -> True means HTTP 500
-    state = {"thermal": "nominal", "heat": None, "fail_if": None, "content": "fake answer", "finish": "stop"}
+    state = {"thermal": "nominal", "heat": None, "fail_if": None, "content": "fake answer", "finish": "stop",
+             "lm_stats": {}}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -77,6 +78,11 @@ def fake():
                 reply["choices"][0]["message"]["content"] = state["content"]
                 reply["choices"][0]["finish_reason"] = state["finish"]
                 self.reply({**reply, "timings": {"predicted_per_second": 300.0}})
+            elif self.path == "/api/v0/chat/completions":
+                stats = {"tokens_per_second": 71.6, "time_to_first_token": 0.123, "generation_time": 1.0}
+                self.reply({"usage": {"completion_tokens": 46}, "choices": [{"finish_reason": "stop"}],
+                            "stats": {**stats, **state["lm_stats"]},
+                            "runtime": {"name": "mlx", "version": "1.16.0"}})
             else:
                 self.reply({}, 404)
 
@@ -271,3 +277,31 @@ def test_task_has_room_and_flags_cut_answers(fake, tmp_path, capsys):
     fake.state["finish"] = "length"
     bench.suite(fake.base, ["task"], runs=1, out=str(tmp_path / "r.jsonl"))
     assert "Cut off" in capsys.readouterr().out
+
+
+def test_lmstudio(fake, capsys):
+    bench.quick(fake.base, "low")
+    quick_bodies = [b for method, path, b in fake.requests if method == "POST"]
+    fake.requests.clear()
+    capsys.readouterr()
+    bench.lmstudio(fake.base, "m", "low")
+    lines = capsys.readouterr().out.splitlines()
+    assert "model=m effort=low engine=mlx 1.16.0 draft=no" in lines[0]
+    assert [l.split()[0] for l in lines[1:]] == ["code", "explain", "refactor"]
+    assert all("71.6 tok/s" in l and "123ms" in l and "draft=YES" not in l for l in lines[1:])
+    posts = [(path, b) for method, path, b in fake.requests]
+    assert len(posts) == 4 and not any(p.startswith("/v1/") for p, b in posts)
+    assert [b for p, b in posts] == [{**b, "model": "m"} for b in quick_bodies]
+
+
+def test_lmstudio_reports_a_draft(fake, capsys):
+    fake.state["lm_stats"] = {"accepted_draft_tokens_count": 5}
+    bench.lmstudio(fake.base, "m", "low")
+    lines = capsys.readouterr().out.splitlines()
+    assert len(lines) == 4 and all("draft=YES" in l for l in lines)
+
+
+def test_lmstudio_needs_model(fake):
+    with pytest.raises(SystemExit):
+        bench.main([fake.base.rsplit(":", 1)[1], "lmstudio"])
+    assert fake.requests == []

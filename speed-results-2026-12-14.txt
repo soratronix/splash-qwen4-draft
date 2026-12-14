@@ -1,0 +1,125 @@
+# Four setups, 5 rounds in rotating order, 2026-12-14. heat 0 = cool (nominal), 1 = slightly warm (fair).
+# A = Qwen4 on Splash 1.8.1 with its draft. B = same Qwen4 files in LM Studio (MLX), no draft.
+# C = Flash-Next GSQ-RCO-Q2_0 on Splash 1.8.1 with its draft. D = same Flash-Next files in LM Studio (llama.cpp, full GPU offload), no draft.
+# Splash flags for A and C: --language-only --max-cache-disk 0 --default-reasoning-effort low --offline
+
+## round 1 setup A heat_before=0 waited=60s
+model=local/Qwen4-35B-A3B effort=low
+code      out=  655  decode= 359.6 tok/s  end-to-end= 353.7 tok/s  ttft=    31ms  tokens/cycle=4.71
+explain   out=  745  decode= 209.7 tok/s  end-to-end= 208.2 tok/s  ttft=    29ms  tokens/cycle=2.56
+refactor  out= 1024  decode= 242.9 tok/s  end-to-end= 238.8 tok/s  ttft=    73ms  tokens/cycle=3.01
+## exit=0 heat_after=0
+## round 1 setup B heat_before=0 waited=0s
+model=test-b effort=low engine=mlx-llm-mac-arm64-apple-metal-nax-advsimd 1.16.0 draft=no
+code      out=  578  decode=  75.5 tok/s  ttft=    77ms
+explain   out=  570  decode=  75.5 tok/s  ttft=    80ms
+refactor  out= 1024  decode=  74.6 tok/s  ttft=   133ms
+## exit=0 heat_after=0
+## round 1 setup C heat_before=0 waited=0s
+model=local/Qwen3.8-Flash-Next effort=low
+code      out=  181  decode= 208.0 tok/s  end-to-end= 200.3 tok/s  ttft=    37ms  tokens/cycle=4.31
+explain   out=  529  decode= 128.9 tok/s  end-to-end= 127.9 tok/s  ttft=    36ms  tokens/cycle=2.94
+refactor  out=  702  decode= 163.1 tok/s  end-to-end= 158.0 tok/s  ttft=   145ms  tokens/cycle=4.13
+## exit=0 heat_after=0
+## round 1 setup D heat_before=0 waited=0s
+model=test-d effort=low engine=llama.cpp-mac-arm64-apple-metal-advsimd 2.86.0 draft=no
+code      out=  847  decode=  57.2 tok/s  ttft=   185ms
+explain   out=  391  decode=  53.9 tok/s  ttft=   198ms
+refactor  out=  798  decode=  53.0 tok/s  ttft=   334ms
+## exit=0 heat_after=0
+## round 2 setup B heat_before=0 waited=0s
+model=test-b effort=low engine=mlx-llm-mac-arm64-apple-metal-nax-advsimd 1.16.0 draft=no
+code      out=  953  decode=  75.6 tok/s  ttft=    77ms
+explain   out=  767  decode=  75.4 tok/s  ttft=    88ms
+refactor  out= 1024  decode=  73.9 tok/s  ttft=   128ms
+## exit=0 heat_after=0
+## round 2 setup D heat_before=0 waited=0s
+model=test-d effort=low engine=llama.cpp-mac-arm64-apple-metal-advsimd 2.86.0 draft=no
+code      out= 1024  decode=  55.6 tok/s  ttft=   184ms
+explain   out= 1024  decode=  53.1 tok/s  ttft=   199ms
+refactor  out= 1024  decode=  53.2 tok/s  ttft=   292ms
+## exit=0 heat_after=1
+## round 2 setup A heat_before=0 waited=35s
+model=local/Qwen4-35B-A3B effort=low
+code      out=  671  decode= 377.8 tok/s  end-to-end= 371.7 tok/s  ttft=    30ms  tokens/cycle=4.90
+explain   out=  582  decode= 222.0 tok/s  end-to-end= 219.9 tok/s  ttft=    28ms  tokens/cycle=2.71
+refactor  out= 1024  decode= 254.6 tok/s  end-to-end= 250.4 tok/s  ttft=    69ms  tokens/cycle=3.17
+## exit=0 heat_after=0
+## round 2 setup C heat_before=0 waited=0s
+model=local/Qwen3.8-Flash-Next effort=low
+code      out=  211  decode= 202.7 tok/s  end-to-end= 196.8 tok/s  ttft=    35ms  tokens/cycle=4.49
+explain   out=  482  decode= 128.4 tok/s  end-to-end= 127.4 tok/s  ttft=    34ms  tokens/cycle=2.92
+refactor  out=  610  decode= 158.0 tok/s  end-to-end= 153.1 tok/s  ttft=   126ms  tokens/cycle=3.72
+## exit=0 heat_after=0
+## round 3 setup C heat_before=0 waited=0s
+model=local/Qwen3.8-Flash-Next effort=low
+code      out=  359  decode= 216.1 tok/s  end-to-end= 212.0 tok/s  ttft=    35ms  tokens/cycle=4.66
+explain   out=  419  decode= 126.2 tok/s  end-to-end= 125.1 tok/s  ttft=    35ms  tokens/cycle=2.81
+refactor  out=  897  decode= 155.8 tok/s  end-to-end= 152.6 tok/s  ttft=   124ms  tokens/cycle=3.75
+## exit=0 heat_after=0
+## round 3 setup A heat_before=0 waited=0s
+model=local/Qwen4-35B-A3B effort=low
+code      out=  687  decode= 362.6 tok/s  end-to-end= 357.2 tok/s  ttft=    30ms  tokens/cycle=4.64
+explain   out=  780  decode= 219.5 tok/s  end-to-end= 217.9 tok/s  ttft=    28ms  tokens/cycle=2.64
+refactor  out= 1024  decode= 245.2 tok/s  end-to-end= 241.3 tok/s  ttft=    70ms  tokens/cycle=3.14
+## exit=0 heat_after=0
+## round 3 setup D heat_before=0 waited=0s
+model=test-d effort=low engine=llama.cpp-mac-arm64-apple-metal-advsimd 2.86.0 draft=no
+code      out=  431  decode=  59.1 tok/s  ttft=   187ms
+explain   out=  543  decode=  56.1 tok/s  ttft=   193ms
+refactor  out= 1024  decode=  52.8 tok/s  ttft=   300ms
+## exit=0 heat_after=0
+## round 3 setup B heat_before=0 waited=35s
+model=test-b effort=low engine=mlx-llm-mac-arm64-apple-metal-nax-advsimd 1.16.0 draft=no
+code      out=  236  decode=  75.7 tok/s  ttft=    78ms
+explain   out=  531  decode=  76.3 tok/s  ttft=    81ms
+refactor  out= 1024  decode=  73.9 tok/s  ttft=   133ms
+## exit=0 heat_after=0
+## round 4 setup D heat_before=0 waited=0s
+model=test-d effort=low engine=llama.cpp-mac-arm64-apple-metal-advsimd 2.86.0 draft=no
+code      out=  310  decode=  59.4 tok/s  ttft=   183ms
+explain   out=  821  decode=  55.0 tok/s  ttft=   190ms
+refactor  out= 1024  decode=  52.9 tok/s  ttft=   293ms
+## exit=0 heat_after=0
+## round 4 setup C heat_before=0 waited=0s
+model=local/Qwen3.8-Flash-Next effort=low
+code      out=  331  decode= 236.7 tok/s  end-to-end= 231.4 tok/s  ttft=    35ms  tokens/cycle=5.09
+explain   out=  489  decode= 125.5 tok/s  end-to-end= 124.6 tok/s  ttft=    34ms  tokens/cycle=2.75
+refactor  out=  522  decode= 166.3 tok/s  end-to-end= 160.1 tok/s  ttft=   126ms  tokens/cycle=4.05
+## exit=0 heat_after=0
+## round 4 setup B heat_before=0 waited=0s
+model=test-b effort=low engine=mlx-llm-mac-arm64-apple-metal-nax-advsimd 1.16.0 draft=no
+code      out=  555  decode=  75.8 tok/s  ttft=    78ms
+explain   out=  746  decode=  75.3 tok/s  ttft=    80ms
+refactor  out= 1024  decode=  73.3 tok/s  ttft=   131ms
+## exit=0 heat_after=0
+## round 4 setup A heat_before=0 waited=0s
+model=local/Qwen4-35B-A3B effort=low
+code      out=  499  decode= 414.2 tok/s  end-to-end= 404.2 tok/s  ttft=    30ms  tokens/cycle=5.37
+explain   out=  518  decode= 207.0 tok/s  end-to-end= 205.0 tok/s  ttft=    27ms  tokens/cycle=2.45
+refactor  out=  967  decode= 225.1 tok/s  end-to-end= 221.6 tok/s  ttft=    69ms  tokens/cycle=2.94
+## exit=0 heat_after=1
+## round 5 setup A heat_before=0 waited=30s
+model=local/Qwen4-35B-A3B effort=low
+code      out=  716  decode= 334.6 tok/s  end-to-end= 330.5 tok/s  ttft=    28ms  tokens/cycle=4.11
+explain   out= 1004  decode= 231.8 tok/s  end-to-end= 230.5 tok/s  ttft=    27ms  tokens/cycle=2.82
+refactor  out= 1024  decode= 232.9 tok/s  end-to-end= 229.5 tok/s  ttft=    68ms  tokens/cycle=2.89
+## exit=0 heat_after=0
+## round 5 setup B heat_before=0 waited=0s
+model=test-b effort=low engine=mlx-llm-mac-arm64-apple-metal-nax-advsimd 1.16.0 draft=no
+code      out=  605  decode=  73.9 tok/s  ttft=    79ms
+explain   out=  759  decode=  73.6 tok/s  ttft=    84ms
+refactor  out= 1024  decode=  71.9 tok/s  ttft=   136ms
+## exit=0 heat_after=0
+## round 5 setup C heat_before=0 waited=0s
+model=local/Qwen3.8-Flash-Next effort=low
+code      out=  218  decode= 230.8 tok/s  end-to-end= 223.1 tok/s  ttft=    35ms  tokens/cycle=4.84
+explain   out=  488  decode= 119.1 tok/s  end-to-end= 118.3 tok/s  ttft=    34ms  tokens/cycle=2.68
+refactor  out=  752  decode= 156.0 tok/s  end-to-end= 151.8 tok/s  ttft=   137ms  tokens/cycle=3.94
+## exit=0 heat_after=0
+## round 5 setup D heat_before=0 waited=0s
+model=test-d effort=low engine=llama.cpp-mac-arm64-apple-metal-advsimd 2.86.0 draft=no
+code      out=  611  decode=  58.0 tok/s  ttft=   184ms
+explain   out= 1005  decode=  53.3 tok/s  ttft=   198ms
+refactor  out= 1024  decode=  52.6 tok/s  ttft=   295ms
+## exit=0 heat_after=1

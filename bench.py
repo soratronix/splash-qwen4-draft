@@ -2,6 +2,7 @@
 usage: python3 bench.py PORT [effort]
        python3 bench.py 8000 suite                  all five tests, 3 runs each, Markdown tables
        python3 bench.py 8000 suite length start     only those tests (effort, length, task, parallel, start)
+       python3 bench.py 1234 lmstudio MODEL [effort]   same 3 prompts on LM Studio's own engine, to compare without a draft
 The suite unloads the model during the start test; run nothing else on the server meanwhile."""
 import json, sys, time, urllib.request, uuid
 from collections import Counter
@@ -262,12 +263,30 @@ def quick(base, effort):
               f"tokens/cycle={n / cyc if cyc else 0:4.2f}")
 
 
+def lmstudio(base, model, effort):
+    path = "/api/v0/chat/completions"
+    d = post(base, path, {"model": model, "max_tokens": 16, "messages": [{"role": "user", "content": "hi"}]})  # warm-up
+    r = d.get("runtime", {})
+    draft = lambda d: " draft=YES" if any("draft" in k for k in d.get("stats", {})) else ""
+    print(f"model={model} effort={effort} engine={r.get('name')} {r.get('version')} draft={'YES' if draft(d) else 'no'}")
+    for name, p in PROMPTS.items():
+        d = post(base, path, {"model": model, "reasoning_effort": effort, "max_tokens": 1024,
+                              "messages": [{"role": "user", "content": p}]})
+        s = d["stats"]
+        print(f"{name:9} out={d['usage']['completion_tokens']:5}  decode={s['tokens_per_second']:6.1f} tok/s  "
+              f"ttft={s['time_to_first_token'] * 1000:6.0f}ms{draft(d)}")
+
+
 def main(argv):
     if not argv:
         sys.exit(__doc__)
     base = f"http://127.0.0.1:{argv[0]}"
     if argv[1:2] == ["suite"]:
         suite(base, argv[2:] or list(TESTS))
+    elif argv[1:2] == ["lmstudio"]:
+        if len(argv) < 3:
+            sys.exit(__doc__)
+        lmstudio(base, argv[2], argv[3] if len(argv) > 3 else "low")
     else:
         quick(base, argv[1] if len(argv) > 1 else "low")
 
