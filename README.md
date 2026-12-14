@@ -206,6 +206,56 @@ With 4 chats at once, each one runs at a bit more than half speed, but the Mac p
 - The task test was run again separately with a higher length limit, because some translations were first cut off while still thinking.
 - Splash has no option to turn the draft off, so there is no "without draft" comparison.
 
+## Is more thinking worth it?
+
+I asked Qwen4 the same 210 questions at `low`, `high` and `xhigh` effort: 15 from each of the 14 subjects in
+[MMLU-Pro](https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro), a public multiple-choice test with up to 10 options per question.
+
+**Result:** no clear gain from `high` on questions like these. `low` is a fair default for quick questions;
+use `high` when a mistake would be costly. The data can't rule out a gain of up to about 5 points.
+
+| Effort | Right (%) | 95 % range | No answer (incl. cut off) | Cut off | Thinking tokens median | Thinking tokens average |
+|---|---|---|---|---|---|---|
+| low | 80.5 | 74.6 to 85.3 | 2 of 210 | 2 of 210 | 98 | 1085 |
+| high | 81.9 | 76.1 to 86.5 | 5 of 210 | 5 of 210 | 193 | 2003 |
+| xhigh | 81.9 | 76.1 to 86.5 | 3 of 210 | 3 of 210 | 234 | 2216 |
+
+| Pair | Only the first right | Only the second right | Gap (second minus first) | p | Result |
+|---|---|---|---|---|---|
+| low→high (main question) | 5 | 8 | +1.4 points (-1.9 to 4.8) | 0.581 | no clear difference |
+| high→xhigh | 7 | 7 | +0.0 points (-3.5 to 3.5) | 1.000 | no clear difference |
+| low→xhigh | 6 | 9 | +1.4 points (-2.2 to 5.0) | 0.607 | no clear difference |
+
+The two extra pairs are not corrected for multiple comparisons.
+
+How to read this:
+
+- **The rule was fixed before the run:** `low` against `high` was the main question, and only p < 0.05 counts as a clear difference.
+  The recommendation for each possible outcome was also written beforehand.
+- **160 of 210 questions were right at all three levels, and 29 were wrong at all three.** The levels only disagreed
+  on the remaining 21, and some of that is chance.
+- **Estimated wait before the answer**, from the thinking tokens and about 290 tok/s for a single chat:
+
+  | Effort | Typical question (median) | Average | Slowest 10 % |
+  |---|---|---|---|
+  | low | 0.3 s | 4 s | over 4 s |
+  | high | 0.7 s | 7 s | over 17 s |
+  | xhigh | 0.8 s | 8 s | over 19 s |
+
+- **Sometimes the model doesn't stop thinking.** 10 of 630 answers hit the 32,000-token limit, all on the same 6 questions.
+  They count as wrong. It happened at every level, `low` included.
+
+Limits:
+
+- "No clear difference" does not mean "equal". 210 questions can miss a small gap.
+- Each question was asked once per level, at the default temperature (1.0). Another run would give slightly different numbers.
+- This is a sample, not an official MMLU-Pro score. The model may also have seen these questions in training.
+- It tests knowledge and reasoning, not work with documents, writing or code. More thinking may matter more there.
+
+Repeat it with `python3 quality.py 8000`. It took 43 minutes here and resumes if you stop it. The first run also downloads the questions
+(about 9 MB, a few minutes). Add `--idle-release off` to the server command, and don't use `--reasoning-effort`, which would override the effort being tested.
+Raw results, with question numbers but no question text: [`quality-results-2026-12-14.jsonl`](quality-results-2026-12-14.jsonl).
+
 ## Findings
 
 1. **The Splash version matters most.** 1.7.3 refuses Qwen4. Support arrived in 1.7.6, and Inco's own draft came with 1.8.0.
@@ -236,7 +286,8 @@ If the app lists the same model from two servers, check which one you picked. In
 (`qwen/qwen4-35b-a3b`) failed with the error above, while the Splash entry (`local/Qwen4-35B-A3B`) worked.
 
 **Replies are slow to start**
-Check the reasoning effort. Use `low` for everyday chat and `high` for harder questions.
+Check the reasoning effort. `low` is a fair default for quick questions; use `high` when a mistake would be costly
+(see "Is more thinking worth it?").
 If only the first reply after a break is slow, Splash had unloaded the model (see test 5). If the prompt is long, reading it takes time (see test 2).
 
 **Speed drops after a while**
@@ -246,10 +297,11 @@ Look at `thermal_state` in `curl -s localhost:8000/status`. `nominal` means the 
 
 - [Splash](https://github.com/incoai/splash) and its [release notes](https://github.com/incoai/splash/releases)
 - [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B)
+- [MMLU-Pro](https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro) by TIGER-Lab, MIT license
 - [Inco's DFlash2 draft](https://huggingface.co/incoai/Qwen4-35B-A3B-DFlash2), fine-tuned from [RadixArk's draft](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2)
 
 This is a personal write-up, not affiliated with Inco AI, Qwen or LM Studio. No model files are stored here.
 
 ## License
 
-[MIT](LICENSE) for this guide and `bench.py`. The models and Splash have their own licenses.
+[MIT](LICENSE) for this guide, `bench.py` and `quality.py`. The models and Splash have their own licenses.

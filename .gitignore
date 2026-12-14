@@ -6,3 +6,5 @@
 __pycache__/
 .pytest_cache/
 results.jsonl
+mmlu-pro.jsonl
+quality-results.jsonl
