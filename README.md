@@ -250,6 +250,10 @@ The two extra pairs are not corrected for multiple comparisons.
 
 How to read this:
 
+- **What p means:** the chance of a gap at least this big if both levels were really equally good. Only the questions
+  where they disagree count, and each counts like a coin flip (exact McNemar test). Here 5 against 8 gives p = 0.581:
+  such a split happens by luck more than half the time. A small p, below 0.05, means luck is an unlikely explanation.
+  A large p doesn't prove the two are equal. It means these questions can't tell them apart.
 - **The rule was fixed before the run:** `low` against `high` was the main question, and only p < 0.05 counts as a clear difference.
   The recommendation for each possible outcome was also written beforehand.
 - **160 of 210 questions were right at all three levels, and 29 were wrong at all three.** The levels only disagreed
@@ -297,6 +301,8 @@ So I'd use Qwen4: it's faster and needs less memory.
 
 How to read this:
 
+- **What p means:** the chance of a gap at least this big if both models were really equally good (see the section above).
+  Here 11 against 7 gives p = 0.481, so luck explains the gap easily.
 - **The rule was fixed before the run:** only p < 0.05 on all questions counts as a clear difference, and "no clear difference" means
   choosing the faster, smaller setup. The second row is extra information and doesn't change that. It leaves out the questions a model
   failed by running out of tokens, so it favours the model that ran out more often.
