@@ -1,0 +1,308 @@
+# Qwen4-35B-A3B: oMLX plain / oMLX + MTP / Splash + DFlash2 / oMLX + DFlash2, 2026-12-17
+# bench.py PORT stream low, 5 rotating rounds, one server at a time; heat = macOS thermalState (0 nominal, 1 fair)
+
+## File 1: mlx-community/Qwen4-35B-A3B-oQ4e-mtp
+=== round 1 setup omlx-plain heat_before=0 waited=0s 10:11:42
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  972  decode= 129.4 tok/s  end-to-end= 126.7 tok/s  ttft=   165ms  think=740  server=129.5
+explain   out=  561  decode= 126.0 tok/s  end-to-end= 123.0 tok/s  ttft=   114ms  think=125  server=126.2
+refactor  out= 1024  decode= 125.1 tok/s  end-to-end= 105.6 tok/s  ttft=  1521ms  think=372  server=125.2
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=0
+=== round 1 setup omlx-mtp heat_before=0 waited=0s 10:12:12
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  270  decode= 166.5 tok/s  end-to-end= 162.1 tok/s  ttft=    49ms  think=94  server=167.1
+explain   out=  576  decode= 163.9 tok/s  end-to-end= 161.9 tok/s  ttft=    48ms  think=64  server=164.2
+refactor  out= 1024  decode= 146.8 tok/s  end-to-end= 145.9 tok/s  ttft=    47ms  think=412  server=146.9
+heat_after=0
+mtp_log_lines=1
+dflash_log_lines=0
+=== round 1 setup splash heat_before=0 waited=0s 10:12:36
+model=Qwen4-35B-A3B-oQ4e-mtp (Splash) effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  444  decode= 315.7 tok/s  end-to-end= 309.6 tok/s  ttft=    31ms  think=219  server=315.7
+explain   out=  788  decode= 195.1 tok/s  end-to-end= 193.9 tok/s  ttft=    30ms  think=360  server=195.1
+refactor  out= 1024  decode= 214.5 tok/s  end-to-end= 211.2 tok/s  ttft=    79ms  think=488  server=214.5
+heat_after=0
+=== round 1 setup omlx-dflash heat_before=0 waited=0s 10:12:50
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  506  decode= 211.3 tok/s  end-to-end= 207.5 tok/s  ttft=    48ms  think=182  server=211.6
+explain   out=  506  decode= 143.2 tok/s  end-to-end= 141.6 tok/s  ttft=    46ms  think=73  server=143.5
+refactor  out=  985  decode= 167.3 tok/s  end-to-end= 166.1 tok/s  ttft=    46ms  think=250  server=167.4
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=1
+=== round 2 setup omlx-mtp heat_before=0 waited=0s 10:13:11
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  369  decode= 202.5 tok/s  end-to-end= 197.5 tok/s  ttft=    50ms  think=133  server=202.9
+explain   out=  813  decode= 155.4 tok/s  end-to-end= 154.1 tok/s  ttft=    48ms  think=419  server=155.5
+refactor  out= 1024  decode= 162.7 tok/s  end-to-end= 161.5 tok/s  ttft=    49ms  think=431  server=162.8
+heat_after=0
+mtp_log_lines=1
+dflash_log_lines=0
+=== round 2 setup splash heat_before=0 waited=0s 10:13:36
+model=Qwen4-35B-A3B-oQ4e-mtp (Splash) effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  510  decode= 342.3 tok/s  end-to-end= 336.1 tok/s  ttft=    30ms  think=145  server=342.4
+explain   out=  731  decode= 179.7 tok/s  end-to-end= 178.6 tok/s  ttft=    32ms  think=282  server=179.8
+refactor  out= 1024  decode= 213.5 tok/s  end-to-end= 210.4 tok/s  ttft=    75ms  think=711  server=213.5
+heat_after=0
+=== round 2 setup omlx-dflash heat_before=0 waited=0s 10:13:50
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  309  decode= 215.7 tok/s  end-to-end= 209.2 tok/s  ttft=    48ms  think=125  server=216.3
+explain   out=  530  decode= 148.4 tok/s  end-to-end= 146.7 tok/s  ttft=    46ms  think=88  server=148.6
+refactor  out= 1024  decode= 137.8 tok/s  end-to-end= 136.9 tok/s  ttft=    52ms  think=433  server=137.9
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=1
+=== round 2 setup omlx-plain heat_before=0 waited=0s 10:14:11
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  641  decode= 130.0 tok/s  end-to-end= 128.9 tok/s  ttft=    52ms  think=181  server=130.2
+explain   out=  970  decode= 115.2 tok/s  end-to-end= 114.6 tok/s  ttft=    51ms  think=532  server=115.3
+refactor  out= 1024  decode= 108.6 tok/s  end-to-end= 108.1 tok/s  ttft=    57ms  think=243  server=108.7
+heat_after=1
+mtp_log_lines=0
+dflash_log_lines=0
+=== round 3 setup splash heat_before=0 waited=90s 10:16:15
+model=Qwen4-35B-A3B-oQ4e-mtp (Splash) effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  497  decode= 335.3 tok/s  end-to-end= 329.4 tok/s  ttft=    29ms  think=223  server=335.4
+explain   out=  522  decode= 185.9 tok/s  end-to-end= 184.4 tok/s  ttft=    28ms  think=92  server=186.0
+refactor  out= 1024  decode= 232.8 tok/s  end-to-end= 229.4 tok/s  ttft=    70ms  think=285  server=232.9
+heat_after=0
+=== round 3 setup omlx-dflash heat_before=0 waited=0s 10:16:27
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out= 1024  decode= 223.5 tok/s  end-to-end= 221.4 tok/s  ttft=    46ms  think=643  server=223.6
+explain   out=  764  decode= 145.8 tok/s  end-to-end= 144.8 tok/s  ttft=    44ms  think=357  server=146.0
+refactor  out= 1024  decode= 168.0 tok/s  end-to-end= 166.4 tok/s  ttft=    64ms  think=240  server=168.1
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=1
+=== round 3 setup omlx-plain heat_before=0 waited=0s 10:16:50
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  536  decode= 130.5 tok/s  end-to-end= 129.1 tok/s  ttft=    50ms  think=85  server=130.7
+explain   out=  547  decode= 128.7 tok/s  end-to-end= 127.4 tok/s  ttft=    50ms  think=113  server=128.9
+refactor  out= 1024  decode= 124.6 tok/s  end-to-end= 124.0 tok/s  ttft=    51ms  think=263  server=124.8
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=0
+=== round 3 setup omlx-mtp heat_before=0 waited=0s 10:17:15
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  461  decode= 191.6 tok/s  end-to-end= 188.1 tok/s  ttft=    50ms  think=312  server=192.0
+explain   out=  644  decode= 154.5 tok/s  end-to-end= 152.8 tok/s  ttft=    50ms  think=194  server=154.7
+refactor  out= 1024  decode= 161.3 tok/s  end-to-end= 160.2 tok/s  ttft=    47ms  think=228  server=161.4
+heat_after=0
+mtp_log_lines=1
+dflash_log_lines=0
+=== round 4 setup omlx-dflash heat_before=0 waited=0s 10:17:36
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  354  decode= 254.3 tok/s  end-to-end= 246.4 tok/s  ttft=    48ms  think=147  server=254.9
+explain   out=  586  decode= 144.7 tok/s  end-to-end= 142.5 tok/s  ttft=    46ms  think=103  server=144.1
+refactor  out= 1024  decode= 164.8 tok/s  end-to-end= 163.7 tok/s  ttft=    47ms  think=398  server=164.9
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=1
+=== round 4 setup omlx-plain heat_before=0 waited=0s 10:17:55
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  772  decode= 129.4 tok/s  end-to-end= 128.4 tok/s  ttft=    53ms  think=328  server=129.5
+explain   out= 1024  decode= 120.8 tok/s  end-to-end= 120.2 tok/s  ttft=    53ms  think=649  server=121.0
+refactor  out=  896  decode= 122.6 tok/s  end-to-end= 121.8 tok/s  ttft=    56ms  think=218  server=122.7
+heat_after=1
+mtp_log_lines=0
+dflash_log_lines=0
+=== round 4 setup omlx-mtp heat_before=0 waited=60s 10:19:25
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  538  decode= 203.4 tok/s  end-to-end= 199.9 tok/s  ttft=    51ms  think=134  server=203.7
+explain   out=  477  decode= 150.4 tok/s  end-to-end= 148.4 tok/s  ttft=    48ms  think=71  server=150.6
+refactor  out= 1024  decode= 154.4 tok/s  end-to-end= 153.4 tok/s  ttft=    49ms  think=344  server=154.5
+heat_after=0
+mtp_log_lines=1
+dflash_log_lines=0
+=== round 4 setup splash heat_before=0 waited=0s 10:19:50
+model=Qwen4-35B-A3B-oQ4e-mtp (Splash) effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  422  decode= 337.8 tok/s  end-to-end= 330.8 tok/s  ttft=    29ms  think=196  server=337.8
+explain   out=  978  decode= 187.9 tok/s  end-to-end= 187.0 tok/s  ttft=    29ms  think=570  server=187.9
+refactor  out=  923  decode= 218.9 tok/s  end-to-end= 215.2 tok/s  ttft=    76ms  think=43  server=218.9
+heat_after=0
+=== round 5 setup omlx-plain heat_before=0 waited=0s 10:20:04
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  566  decode= 129.0 tok/s  end-to-end= 127.7 tok/s  ttft=    53ms  think=314  server=129.2
+explain   out=  579  decode= 128.2 tok/s  end-to-end= 127.0 tok/s  ttft=    51ms  think=98  server=128.4
+refactor  out= 1024  decode= 118.6 tok/s  end-to-end= 117.9 tok/s  ttft=    57ms  think=573  server=118.7
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=0
+=== round 5 setup omlx-mtp heat_before=0 waited=0s 10:20:29
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  527  decode= 193.8 tok/s  end-to-end= 190.6 tok/s  ttft=    50ms  think=126  server=194.1
+explain   out=  562  decode= 159.0 tok/s  end-to-end= 157.1 tok/s  ttft=    49ms  think=107  server=159.2
+refactor  out= 1024  decode= 152.9 tok/s  end-to-end= 151.9 tok/s  ttft=    51ms  think=549  server=153.0
+heat_after=0
+mtp_log_lines=1
+dflash_log_lines=0
+=== round 5 setup splash heat_before=0 waited=0s 10:20:54
+model=Qwen4-35B-A3B-oQ4e-mtp (Splash) effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  475  decode= 344.4 tok/s  end-to-end= 337.8 tok/s  ttft=    30ms  think=240  server=344.5
+explain   out=  812  decode= 194.6 tok/s  end-to-end= 193.5 tok/s  ttft=    29ms  think=341  server=194.6
+refactor  out= 1024  decode= 229.2 tok/s  end-to-end= 225.8 tok/s  ttft=    73ms  think=214  server=229.2
+heat_after=0
+=== round 5 setup omlx-dflash heat_before=0 waited=90s 10:22:38
+model=Qwen4-35B-A3B-oQ4e-mtp effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  279  decode= 232.1 tok/s  end-to-end= 223.6 tok/s  ttft=    50ms  think=96  server=232.8
+explain   out=  744  decode= 143.3 tok/s  end-to-end= 142.1 tok/s  ttft=    50ms  think=306  server=143.5
+refactor  out= 1024  decode= 163.8 tok/s  end-to-end= 162.6 tok/s  ttft=    51ms  think=567  server=164.0
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=1
+DONE
+
+## File 2: Waffuru/Qwen4-35B-A3B-mlx-affine-4bit-bf16
+=== round 1 setup omlx-plain heat_before=0 waited=0s 11:51:20
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  782  decode= 165.3 tok/s  end-to-end= 159.7 tok/s  ttft=   150ms  think=560  server=164.8
+explain   out=  534  decode= 162.1 tok/s  end-to-end= 157.2 tok/s  ttft=   108ms  think=87  server=162.4
+refactor  out= 1024  decode= 160.9 tok/s  end-to-end= 151.9 tok/s  ttft=   379ms  think=412  server=161.0
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=0
+=== round 1 setup omlx-mtp heat_before=0 waited=0s 11:51:45
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out= 1024  decode= 229.7 tok/s  end-to-end= 227.4 tok/s  ttft=    48ms  think=675  server=229.9
+explain   out=  499  decode= 186.1 tok/s  end-to-end= 183.5 tok/s  ttft=    43ms  think=78  server=186.4
+refactor  out= 1024  decode= 193.4 tok/s  end-to-end= 191.9 tok/s  ttft=    46ms  think=512  server=193.5
+heat_after=0
+mtp_log_lines=1
+dflash_log_lines=0
+=== round 1 setup splash heat_before=0 waited=0s 11:52:10
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 (Splash) effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  644  decode= 376.8 tok/s  end-to-end= 371.0 tok/s  ttft=    29ms  think=398  server=376.8
+explain   out=  602  decode= 208.4 tok/s  end-to-end= 206.7 tok/s  ttft=    28ms  think=114  server=208.4
+refactor  out= 1024  decode= 255.6 tok/s  end-to-end= 251.2 tok/s  ttft=    74ms  think=451  server=255.6
+heat_after=0
+=== round 1 setup omlx-dflash heat_before=0 waited=0s 11:52:22
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  557  decode= 179.8 tok/s  end-to-end= 177.5 tok/s  ttft=    45ms  think=353  server=180.1
+explain   out=  797  decode= 164.3 tok/s  end-to-end= 162.9 tok/s  ttft=    45ms  think=305  server=164.5
+refactor  out= 1024  decode= 182.2 tok/s  end-to-end= 180.8 tok/s  ttft=    48ms  think=489  server=182.4
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=1
+=== round 2 setup omlx-mtp heat_before=0 waited=0s 11:52:45
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  407  decode= 227.4 tok/s  end-to-end= 221.8 tok/s  ttft=    49ms  think=163  server=227.9
+explain   out=  519  decode= 180.3 tok/s  end-to-end= 177.7 tok/s  ttft=    47ms  think=69  server=180.6
+refactor  out= 1024  decode= 174.3 tok/s  end-to-end= 173.1 tok/s  ttft=    47ms  think=432  server=174.5
+heat_after=0
+mtp_log_lines=1
+dflash_log_lines=0
+=== round 2 setup splash heat_before=0 waited=0s 11:53:07
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 (Splash) effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  852  decode= 353.7 tok/s  end-to-end= 350.0 tok/s  ttft=    28ms  think=413  server=353.8
+explain   out=  983  decode= 209.6 tok/s  end-to-end= 208.5 tok/s  ttft=    29ms  think=542  server=209.6
+refactor  out= 1024  decode= 237.2 tok/s  end-to-end= 233.4 tok/s  ttft=    74ms  think=196  server=237.2
+heat_after=0
+=== round 2 setup omlx-dflash heat_before=0 waited=0s 11:53:23
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  759  decode= 248.2 tok/s  end-to-end= 244.8 tok/s  ttft=    46ms  think=554  server=248.5
+explain   out=  583  decode= 167.3 tok/s  end-to-end= 165.4 tok/s  ttft=    46ms  think=104  server=167.6
+refactor  out= 1024  decode= 180.0 tok/s  end-to-end= 178.5 tok/s  ttft=    51ms  think=603  server=180.1
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=1
+=== round 2 setup omlx-plain heat_before=0 waited=0s 11:53:44
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  422  decode= 165.2 tok/s  end-to-end= 162.4 tok/s  ttft=    49ms  think=33  server=165.5
+explain   out= 1024  decode= 162.6 tok/s  end-to-end= 161.5 tok/s  ttft=    49ms  think=785  server=162.8
+refactor  out= 1024  decode= 156.7 tok/s  end-to-end= 155.5 tok/s  ttft=    56ms  think=464  server=156.8
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=0
+=== round 3 setup splash heat_before=0 waited=0s 11:54:11
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 (Splash) effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out= 1024  decode= 363.2 tok/s  end-to-end= 359.9 tok/s  ttft=    29ms  think=995  server=363.3
+explain   out=  799  decode= 213.6 tok/s  end-to-end= 212.3 tok/s  ttft=    27ms  think=357  server=213.6
+refactor  out= 1024  decode= 236.9 tok/s  end-to-end= 232.9 tok/s  ttft=    80ms  think=442  server=237.0
+heat_after=0
+=== round 3 setup omlx-dflash heat_before=0 waited=0s 11:54:26
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  808  decode= 263.7 tok/s  end-to-end= 260.1 tok/s  ttft=    45ms  think=439  server=264.0
+explain   out=  511  decode= 175.7 tok/s  end-to-end= 173.1 tok/s  ttft=    48ms  think=75  server=176.0
+refactor  out= 1024  decode= 163.3 tok/s  end-to-end= 162.2 tok/s  ttft=    46ms  think=523  server=163.4
+heat_after=1
+mtp_log_lines=0
+dflash_log_lines=1
+=== round 3 setup omlx-plain heat_before=0 waited=90s 11:56:18
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  640  decode= 164.6 tok/s  end-to-end= 162.8 tok/s  ttft=    48ms  think=368  server=164.8
+explain   out=  644  decode= 162.2 tok/s  end-to-end= 160.5 tok/s  ttft=    48ms  think=209  server=162.4
+refactor  out= 1024  decode= 160.2 tok/s  end-to-end= 159.1 tok/s  ttft=    50ms  think=501  server=160.4
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=0
+=== round 3 setup omlx-mtp heat_before=0 waited=0s 11:56:39
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  432  decode= 219.6 tok/s  end-to-end= 214.9 tok/s  ttft=    46ms  think=201  server=220.0
+explain   out=  785  decode= 185.1 tok/s  end-to-end= 183.3 tok/s  ttft=    46ms  think=333  server=185.3
+refactor  out= 1024  decode= 181.3 tok/s  end-to-end= 179.9 tok/s  ttft=    48ms  think=250  server=181.5
+heat_after=0
+mtp_log_lines=1
+dflash_log_lines=0
+=== round 4 setup omlx-dflash heat_before=0 waited=0s 11:56:58
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  801  decode= 249.0 tok/s  end-to-end= 245.8 tok/s  ttft=    45ms  think=547  server=249.2
+explain   out=  922  decode= 176.8 tok/s  end-to-end= 175.4 tok/s  ttft=    47ms  think=492  server=177.0
+refactor  out= 1024  decode= 179.8 tok/s  end-to-end= 178.5 tok/s  ttft=    47ms  think=685  server=180.0
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=1
+=== round 4 setup omlx-plain heat_before=0 waited=0s 11:57:22
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  742  decode= 165.8 tok/s  end-to-end= 164.2 tok/s  ttft=    48ms  think=480  server=166.0
+explain   out= 1024  decode= 163.5 tok/s  end-to-end= 162.3 tok/s  ttft=    48ms  think=671  server=163.6
+refactor  out= 1024  decode= 163.1 tok/s  end-to-end= 161.9 tok/s  ttft=    54ms  think=415  server=163.3
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=0
+=== round 4 setup omlx-mtp heat_before=0 waited=0s 11:57:47
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  960  decode= 232.3 tok/s  end-to-end= 229.9 tok/s  ttft=    46ms  think=523  server=232.5
+explain   out=  571  decode= 181.3 tok/s  end-to-end= 179.0 tok/s  ttft=    46ms  think=95  server=181.6
+refactor  out= 1024  decode= 184.1 tok/s  end-to-end= 182.8 tok/s  ttft=    45ms  think=787  server=184.3
+heat_after=0
+mtp_log_lines=1
+dflash_log_lines=0
+=== round 4 setup splash heat_before=0 waited=0s 11:58:11
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 (Splash) effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  740  decode= 395.9 tok/s  end-to-end= 390.4 tok/s  ttft=    29ms  think=395  server=396.0
+explain   out=  784  decode= 226.8 tok/s  end-to-end= 225.2 tok/s  ttft=    28ms  think=352  server=226.8
+refactor  out= 1024  decode= 250.9 tok/s  end-to-end= 247.1 tok/s  ttft=    68ms  think=413  server=251.0
+heat_after=0
+=== round 5 setup omlx-plain heat_before=0 waited=0s 11:58:25
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  564  decode= 164.1 tok/s  end-to-end= 162.1 tok/s  ttft=    48ms  think=353  server=164.4
+explain   out=  920  decode= 161.5 tok/s  end-to-end= 160.2 tok/s  ttft=    49ms  think=456  server=161.6
+refactor  out= 1024  decode= 163.0 tok/s  end-to-end= 161.8 tok/s  ttft=    54ms  think=425  server=163.2
+heat_after=1
+mtp_log_lines=0
+dflash_log_lines=0
+=== round 5 setup omlx-mtp heat_before=0 waited=60s 11:59:49
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  579  decode= 223.8 tok/s  end-to-end= 220.2 tok/s  ttft=    46ms  think=302  server=224.1
+explain   out=  497  decode= 190.2 tok/s  end-to-end= 187.4 tok/s  ttft=    44ms  think=68  server=190.6
+refactor  out= 1024  decode= 188.6 tok/s  end-to-end= 187.3 tok/s  ttft=    42ms  think=525  server=188.8
+heat_after=0
+mtp_log_lines=1
+dflash_log_lines=0
+=== round 5 setup splash heat_before=0 waited=0s 12:00:11
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 (Splash) effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  493  decode= 381.5 tok/s  end-to-end= 373.8 tok/s  ttft=    29ms  think=75  server=381.6
+explain   out=  539  decode= 223.1 tok/s  end-to-end= 220.9 tok/s  ttft=    28ms  think=74  server=223.1
+refactor  out= 1024  decode= 244.4 tok/s  end-to-end= 240.8 tok/s  ttft=    68ms  think=600  server=244.5
+heat_after=0
+=== round 5 setup omlx-dflash heat_before=0 waited=0s 12:00:23
+model=Qwen4-35B-A3B-mlx-affine-4bit-bf16 effort=low temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)
+code      out=  690  decode= 248.3 tok/s  end-to-end= 244.6 tok/s  ttft=    45ms  think=504  server=248.6
+explain   out=  944  decode= 191.8 tok/s  end-to-end= 190.3 tok/s  ttft=    45ms  think=531  server=192.0
+refactor  out= 1024  decode= 188.2 tok/s  end-to-end= 186.7 tok/s  ttft=    48ms  think=508  server=188.4
+heat_after=0
+mtp_log_lines=0
+dflash_log_lines=1
+DONE

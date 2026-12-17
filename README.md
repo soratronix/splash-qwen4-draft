@@ -93,6 +93,7 @@ python3 bench.py 8000 high                 # same, high effort
 python3 bench.py 8000 suite                # all five tests below, about 12 minutes on an M5 Max
 python3 bench.py 8000 suite length start   # only the tests you name
 python3 bench.py 1234 lmstudio MODEL       # the quick check in LM Studio, to compare without a draft
+python3 bench.py 8000 stream               # the same 3 prompts timed from the stream, for any OpenAI-compatible server
 ```
 
 Before running `suite`, start the server with `--idle-release off` added, so the model isn't unloaded while the
@@ -144,6 +145,69 @@ LM Studio 77–136 ms for Qwen4 and 183–334 ms for Flash-Next.
 - These numbers replace an earlier table with 3 runs, where one model ran on a cool Mac and the other on a warm one.
 
 Raw output: [`speed-results-2026-12-14.txt`](speed-results-2026-12-14.txt).
+
+## Qwen4's built-in MTP head instead of the draft?
+
+Qwen4 ships with its own MTP head (multi-token prediction), another way to guess several tokens at once. Splash ignores it and always
+uses its DFlash2 draft. [oMLX](https://github.com/jundot/omlx), another MLX server for Macs, can use the MTP head, and it can also run the
+same DFlash2 draft. So I compared four setups on the same model file, with no LM Studio involved.
+
+**Result:** Splash with its DFlash2 draft stays clearly faster. MTP makes oMLX 1.1–1.5 times as fast, but not as fast as Splash.
+
+Decode speed in tok/s, low effort, median of 5 runs in rotating order, range in brackets:
+
+| Model file | Prompt | oMLX, plain | oMLX + MTP | oMLX + DFlash2 | **Splash + DFlash2** |
+|---|---|---|---|---|---|
+| [All 4-bit, with MTP head](https://huggingface.co/Waffuru/Qwen4-35B-A3B-mlx-affine-4bit-bf16) | Code | 165 (164–166) | 227 (220–232) | 248 (180–264) | **377** (354–396) |
+| | Explanation | 162 (162–164) | 185 (180–190) | 176 (164–192) | **214** (208–227) |
+| | Refactor | 161 (157–163) | 184 (174–193) | 180 (163–188) | **244** (237–256) |
+| [oQ4e, some parts at 8-bit](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp) | Code | 129 (129–131) | 194 (167–203) | 224 (211–254) | **338** (316–344) |
+| | Explanation | 126 (115–129) | 155 (150–164) | 145 (143–148) | **188** (180–195) |
+| | Refactor | 123 (109–125) | 154 (147–163) | 165 (138–168) | **219** (214–233) |
+
+- **The rule was fixed before the run:** MTP would be recommended only if, on at least 2 of the 3 prompts, both its median and its
+  slowest run beat Splash's median. It beat it on none.
+- **Most of the gap is the app, not the method.** With the very same DFlash2 draft, Splash is 1.2–1.5 times as fast as oMLX.
+- **The all-4-bit file is faster in both apps,** because a token reads less data. The oQ4e file keeps attention and other always-used parts
+  at 8-bit. On Splash, the all-4-bit file is about as fast as the LM Studio copy used in the rest of this guide.
+- **MTP doesn't change answer quality.** On the same 210 MMLU-Pro questions at `xhigh` (oQ4e file, oMLX, one question at a time so MTP
+  really runs): 83.8 % right with MTP, 84.8 % without, p = 0.774, no clear difference. MTP had 1 answer cut off at 32,000 tokens, plain 2.
+- **How it was run:** each setup started fresh on its own, on a cool Mac (macOS thermal state "nominal" before every run; 4 of 40 runs
+  ended slightly warm). Every request sent the same sampling settings (temperature 1.0, top_p 0.95, top_k 20). Speed was timed by the
+  script from the stream, the same way for every app; it matched each app's own figure within 0.4 %. Both apps kept the n-gram table in RAM.
+
+Limits:
+
+- One Mac, three short prompts. Refactor answers often hit the 1,024-token limit in every setup; those runs count as they are.
+- oMLX 0.8.6rc2 with its default MTP and DFlash settings (block size and verify mode chosen by oMLX). Other settings may change its numbers.
+- The 84.8 % here and the 81.9 % in "Is more thinking worth it?" aren't comparable: different app and file, and oMLX counted fewer
+  thinking tokens (its count is an estimate).
+
+Repeat it:
+
+```bash
+python3 -m venv ~/.omlx/venv                       # or: brew install jundot/omlx/omlx
+~/.omlx/venv/bin/pip install omlx-0.8.6rc2-cp313-cp313-macosx_15_0_universal2.whl xgrammar   # wheel from oMLX's GitHub release
+```
+
+Put one model folder in a directory of its own, and set the method in `~/.omlx/model_settings.json` before starting oMLX
+(oMLX turns MTP on by itself for a model with an MTP head unless the file says otherwise):
+
+```json
+{"version": 4, "models": {"FOLDER-NAME": {"mtp_enabled": true, "dflash_enabled": false, "trust_remote_code": true,
+ "temperature": 1.0, "top_p": 0.95, "top_k": 20, "qwen4_ple_ssd_offload": false}}}
+```
+
+```bash
+OMLX_HF_CACHE_ENABLED=false ~/.omlx/venv/bin/omlx serve --model-dir DIRECTORY --port 8000
+python3 bench.py 8000 stream low                   # client-timed, works with any OpenAI-compatible server
+```
+
+For plain oMLX set `"mtp_enabled": false`; for DFlash2 set `"dflash_enabled": true`, `"dflash_draft_model": "PATH-TO-DRAFT"` and
+`"dflash_draft_quant_enabled": false`. The oQ4e file needs "Trust Remote Code" in oMLX, and Splash first asks for Qwen's tokenizer files
+(`hf download Qwen/Qwen4-35B-A3B --revision c93e56b88723044caa5fb44d752795e41f7a0cc8 --include "tokenizer-compat/*"`).
+Raw output: [`mtp-speed-results-2026-12-17.txt`](mtp-speed-results-2026-12-17.txt),
+[`omlx-mtp-quality-2026-12-17.jsonl`](omlx-mtp-quality-2026-12-17.jsonl), [`omlx-plain-quality-2026-12-17.jsonl`](omlx-plain-quality-2026-12-17.jsonl).
 
 ## Qwen4 in depth
 
@@ -345,7 +409,7 @@ The Flash-Next run took 59 minutes. Raw results, without question text:
 2. **Upgrading Splash did not speed up the older model.** In an earlier test, Flash-Next ran at about the same speed on 1.7.3 and 1.8.1.
 3. **A draft belongs to one model family.** You can't reuse the Qwen3.8 drafts for Qwen4.
 4. **There is no GGUF draft, and you don't need one.** The draft is `config.json` plus `model.safetensors`. Splash reads that as it is.
-5. **This MLX copy has no built-in MTP head.** The config mentions one, but the file has no `mtp` weights, so the separate DFlash2 draft is the way to get speculative decoding here.
+5. **LM Studio's MLX copy has no built-in MTP head.** The config mentions one, but the file has no `mtp` weights. Other copies have it, but Splash doesn't use it, and the DFlash2 draft is faster anyway (see "Qwen4's built-in MTP head instead of the draft?").
 6. **It needs less memory than its file size.** The folder is ~30 GB but the server uses about 22–24 GB. An 11.5 GB lookup table (PLE n-gram) stays on the SSD, with a 0.2 GB cache in memory. The draft adds only about 0.4 GB.
    Long prompts need more: the peak was 32.5 GB during the tests above, which include a 139K-token prompt.
 7. **Context is 1M tokens by default** on this 128 GB machine.

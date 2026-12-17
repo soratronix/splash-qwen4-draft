@@ -42,7 +42,7 @@ def fake():
     requests = []
     # thermal: what /status says; heat: state set by each chat request; fail_if: body -> True means HTTP 500
     state = {"thermal": "nominal", "heat": None, "fail_if": None, "content": "fake answer", "finish": "stop",
-             "lm_stats": {}}
+             "lm_stats": {}, "stream_n": 5, "stream_usage": {"completion_tokens": 5}}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -73,6 +73,16 @@ def fake():
             elif self.path == "/v1/chat/completions":
                 if state["fail_if"] and state["fail_if"](body):
                     return self.reply({}, 500)
+                if body.get("stream"):
+                    self.send_response(200)
+                    self.send_header("content-type", "text/event-stream")
+                    self.end_headers()
+                    events = [{"choices": [{"delta": {"content": "x"}}]} for _ in range(state["stream_n"])]
+                    if state["stream_usage"]:
+                        events.append({"choices": [], "usage": state["stream_usage"]})
+                    for e in events:
+                        self.wfile.write(b"data: " + json.dumps(e).encode() + b"\n\n")
+                    return self.wfile.write(b"data: [DONE]\n\n")
                 state["thermal"] = state["heat"] or state["thermal"]
                 reply = sample()
                 reply["choices"][0]["message"]["content"] = state["content"]
@@ -305,3 +315,60 @@ def test_lmstudio_needs_model(fake):
     with pytest.raises(SystemExit):
         bench.main([fake.base.rsplit(":", 1)[1], "lmstudio"])
     assert fake.requests == []
+
+
+def sse(*objs):
+    return [b"data: " + json.dumps(o).encode() for o in objs]
+
+
+def test_sse_times():
+    ticks = iter(range(100))
+    lines = [b": keep-alive"] + sse(
+        {"choices": [{"delta": {"role": "assistant", "content": ""}}]},
+        {"choices": [{"delta": {"content": ""}}], "prompt_progress": {"processed": 1}},
+        {"choices": [{"delta": {"reasoning_content": "a"}}]},
+        {"choices": [{"delta": {"reasoning_content": "b"}}]},
+        {"choices": [{"delta": {"content": "c"}}]},
+        {"choices": [{"delta": {"content": "d"}}]},
+        {"choices": [], "usage": {"completion_tokens": 9}}) + [b"data: [DONE]"]
+    assert bench.sse_times(lines, lambda: next(ticks)) == (0, 3, 4, {"completion_tokens": 9}, None)
+
+
+def test_sse_times_no_text():
+    t_first, _, n, usage, _ = bench.sse_times(sse({"choices": [], "usage": {"completion_tokens": 1}}), lambda: 0)
+    assert t_first is None and n == 0 and usage == {"completion_tokens": 1}
+
+
+def test_sse_times_error():
+    lines = sse({"choices": [{"delta": {"content": "a"}}]}, {"error": {"message": "boom"}})
+    with pytest.raises(RuntimeError, match="boom"):
+        bench.sse_times(lines, lambda: 0)
+
+
+def test_stream_mode(fake, capsys):
+    bench.stream(fake.base, "low")
+    lines = capsys.readouterr().out.splitlines()
+    assert "client-timed" in lines[0] and "temperature=1.0 top_p=0.95 top_k=20" in lines[0]
+    assert [l.split()[0] for l in lines[1:]] == ["code", "explain", "refactor"]
+    assert all("out=    5" in l and "decode=" in l and "decode=   n/a" not in l and "(chunks)" not in l
+               for l in lines[1:])
+    body = chats(fake)[0]
+    assert body["stream"] is True and body["stream_options"] == {"include_usage": True}
+    assert (body["temperature"], body["top_p"], body["top_k"], body["max_tokens"]) == (1.0, 0.95, 20, 1024)
+    assert all("think=n/a  server=n/a" in l for l in lines[1:])
+    fake.state["stream_usage"] = {"completion_tokens": 5, "completion_tokens_details": {"reasoning_tokens": 2},
+                                  "generation_tokens_per_second": 50.0}
+    bench.stream(fake.base, "low")
+    assert all("think=2  server=50.0" in l for l in capsys.readouterr().out.splitlines()[1:])
+
+
+def test_stream_mode_no_usage(fake, capsys):
+    fake.state["stream_usage"] = None
+    bench.stream(fake.base, "low")
+    assert all(l.endswith(" (chunks)") for l in capsys.readouterr().out.splitlines()[1:])
+
+
+def test_stream_single_token(fake, capsys):
+    fake.state.update(stream_n=1, stream_usage={"completion_tokens": 1})
+    bench.stream(fake.base, "low")
+    assert all("decode=   n/a" in l for l in capsys.readouterr().out.splitlines()[1:])

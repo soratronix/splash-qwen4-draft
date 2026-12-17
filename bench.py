@@ -3,6 +3,7 @@ usage: python3 bench.py PORT [effort]
        python3 bench.py 8000 suite                  all five tests, 3 runs each, Markdown tables
        python3 bench.py 8000 suite length start     only those tests (effort, length, task, parallel, start)
        python3 bench.py 1234 lmstudio MODEL [effort]   same 3 prompts on LM Studio's own engine, to compare without a draft
+       python3 bench.py PORT stream [effort]   same 3 prompts, timed from the client over a stream, on any OpenAI-compatible server
 The suite unloads the model during the start test; run nothing else on the server meanwhile."""
 import json, sys, time, urllib.request, uuid
 from collections import Counter
@@ -263,6 +264,52 @@ def quick(base, effort):
               f"tokens/cycle={n / cyc if cyc else 0:4.2f}")
 
 
+def sse_times(lines, clock):
+    t_first = t_last = usage = timings = None
+    n = 0
+    for line in lines:
+        if not line.startswith(b"data:") or line[5:].strip() == b"[DONE]":
+            continue
+        obj = json.loads(line[5:])
+        if "error" in obj:
+            raise RuntimeError(obj["error"])
+        usage = obj.get("usage") or usage
+        timings = obj.get("timings") or timings
+        for c in obj.get("choices") or []:
+            d = c.get("delta") or {}
+            if d.get("content") or d.get("reasoning_content") or d.get("reasoning"):
+                t_last = clock()
+                t_first = t_first if t_first is not None else t_last
+                n += 1
+    return t_first, t_last, n, usage, timings
+
+
+def stream(base, effort):
+    model = get(base, "/v1/models")["data"][0]["id"]
+    print(f"model={model} effort={effort} temperature=1.0 top_p=0.95 top_k=20 (client-timed stream)")
+    post(base, "/v1/chat/completions",
+         {"model": model, "max_tokens": 16, "messages": [{"role": "user", "content": "hi"}]})  # warm-up
+    for name, p in PROMPTS.items():
+        body = {"model": model, "reasoning_effort": effort, "max_tokens": 1024, "temperature": 1.0, "top_p": 0.95,
+                "top_k": 20, "stream": True, "stream_options": {"include_usage": True},
+                "messages": [{"role": "user", "content": p}]}
+        req = urllib.request.Request(base + "/v1/chat/completions", json.dumps(body).encode(),
+                                     {"content-type": "application/json"})
+        start = time.perf_counter()
+        with urllib.request.urlopen(req, timeout=1800) as r:
+            t_first, t_last, chunks, usage, timings = sse_times(r, time.perf_counter)
+        wall = time.perf_counter() - start
+        usage, timings = usage or {}, timings or {}
+        n = usage.get("completion_tokens", chunks)
+        decode = "   n/a" if t_first is None or t_last == t_first else f"{(n - 1) / (t_last - t_first):6.1f} tok/s"
+        ttft = "   n/a" if t_first is None else f"{(t_first - start) * 1000:6.0f}ms"
+        think = usage.get("completion_tokens_details", {}).get("reasoning_tokens", "n/a")
+        server = usage.get("generation_tokens_per_second", timings.get("predicted_per_second", "n/a"))
+        server = f"{server:.1f}" if isinstance(server, (int, float)) else server
+        print(f"{name:9} out={n:5}  decode={decode}  end-to-end={n / wall:6.1f} tok/s  ttft={ttft}  "
+              f"think={think}  server={server}" + ("" if "completion_tokens" in usage else " (chunks)"))
+
+
 def lmstudio(base, model, effort):
     path = "/api/v0/chat/completions"
     d = post(base, path, {"model": model, "max_tokens": 16, "messages": [{"role": "user", "content": "hi"}]})  # warm-up
@@ -283,6 +330,8 @@ def main(argv):
     base = f"http://127.0.0.1:{argv[0]}"
     if argv[1:2] == ["suite"]:
         suite(base, argv[2:] or list(TESTS))
+    elif argv[1:2] == ["stream"]:
+        stream(base, argv[2] if len(argv) > 2 else "low")
     elif argv[1:2] == ["lmstudio"]:
         if len(argv) < 3:
             sys.exit(__doc__)
